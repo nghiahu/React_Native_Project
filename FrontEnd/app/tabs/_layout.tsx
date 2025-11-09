@@ -1,6 +1,6 @@
+import TabAvatar from '@/components/TabAvatar';
 import Feather from '@expo/vector-icons/Feather';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import Octicons from '@expo/vector-icons/Octicons';
 import { Tabs } from 'expo-router';
 import React from 'react';
@@ -41,13 +41,15 @@ export default function TabLayout() {
             )
         }
       }}/>
-      <Tabs.Screen name='profilePage' options={{title: "Trang cá nhân",
-                tabBarIcon: ({color, size}) => {
-            return (
-              <Ionicons name="person-circle-outline" size={size} color={`${color}`} /> 
-            )
-        }
-      }}/>
+      <Tabs.Screen
+        name="profilePage"
+        options={{
+          title: "Trang cá nhân",
+          tabBarIcon: ({ color, size }) => (
+            <TabAvatar size={size} color={color} />
+          )
+        }}
+      />
     </Tabs>
   )
 }
