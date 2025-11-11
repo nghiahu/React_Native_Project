@@ -33,29 +33,33 @@ export const useUnfollowUser = () => {
       queryClient.invalidateQueries({ queryKey: ["follow/check"] });
       queryClient.invalidateQueries({ queryKey: ["follow/countFollower"] });
       queryClient.invalidateQueries({ queryKey: ["follow/countFollowing"] });
+      queryClient.invalidateQueries({ queryKey: ["follow/followers"]});
     }
   });
 };
 
-export const useFollowers = () => {
+
+export const useFollowers = (followId: number) => {
   return useQuery({
-    queryKey: ["follow/followers"],
-    queryFn: getFollowers
+    queryKey: ["follow/followers", followId],
+    queryFn: () => getFollowers(followId),
+    enabled: !!followId,   
   });
 };
 
-export const useFollowings = () => {
+export const useFollowings = (followId: number) => {
   return useQuery({
-    queryKey: ["follow/followings"],
-    queryFn: getFollowings
+    queryKey: ["follow/followings", followId],
+    queryFn: () => getFollowings(followId),
+    enabled: !!followId,
   });
 };
 
-
-export const usePendingFollows = () => {
+export const usePendingFollows = (followId: number) => {
   return useQuery({
-    queryKey: ["follow/pending"],
-    queryFn: getPendingFollows
+    queryKey: ["follow/pending", followId],
+    queryFn: () => getPendingFollows(followId),
+    enabled: !!followId,
   });
 };
 

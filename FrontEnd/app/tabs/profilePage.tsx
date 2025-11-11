@@ -26,24 +26,43 @@ export default function ProfilePage() {
           </View>
 
           <View style={styles.profileSection}>
-            <Image 
-              source={{ uri: profile.avatarUrl || defaultAvatar }} 
-              style={styles.avatar} 
-            />
+  <Image 
+    source={{ uri: profile.avatarUrl || defaultAvatar }} 
+    style={styles.avatar} 
+  />
 
-            <View style={styles.infoBox}>
-              <Text style={styles.infoNumber}>0</Text>
-              <Text>Posts</Text>
-            </View>
-            <View style={styles.infoBox}>
-              <Text style={styles.infoNumber}>{followerCount || 0}</Text>
-              <Text>Followers</Text>
-            </View>
-            <View style={styles.infoBox}>
-              <Text style={styles.infoNumber}>{followingCount || 0}</Text>
-              <Text>Following</Text>
-            </View>
-          </View>
+          <TouchableOpacity 
+            style={styles.infoBox} 
+          >
+            <Text style={styles.infoNumber}>0</Text>
+            <Text>Posts</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.infoBox} 
+            onPress={() => router.push({pathname: "/FollowInfo", 
+              params: {id: profile.id.toString(),
+                      type: "followers",
+                       username: profile.username
+              }})}
+          >
+            <Text style={styles.infoNumber}>{followerCount || 0}</Text>
+            <Text>Followers</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.infoBox} 
+            onPress={() => router.push({pathname: "/FollowInfo", 
+              params: {id: profile.id.toString(),
+                      type: "followings",
+                      username: profile.username
+              }})}
+          >
+            <Text style={styles.infoNumber}>{followingCount || 0}</Text>
+            <Text>Following</Text>
+          </TouchableOpacity>
+
+        </View>
 
           <View style={styles.bio}>
             <Text style={styles.bioName}>{profile.fullName}</Text>

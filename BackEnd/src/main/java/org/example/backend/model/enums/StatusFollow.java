@@ -1,4 +1,5 @@
 package org.example.backend.model.enums;
 
-public class StatusFollow {
+public enum StatusFollow {
+    PENDING,ACCEPTED
 }

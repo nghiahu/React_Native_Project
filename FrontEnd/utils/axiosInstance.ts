@@ -3,7 +3,7 @@ import { Alert } from "react-native";
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from "./authStorage";
 
 const axiosInstance = axios.create({
-  baseURL: "http://192.168.1.22:8080/api/v1",
+  baseURL: "http://192.168.1.231:8080/api/v1",
   timeout: 5000,
   headers: {
     "Content-Type": "application/json",

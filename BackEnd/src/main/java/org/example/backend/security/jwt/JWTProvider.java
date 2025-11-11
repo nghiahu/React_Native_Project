@@ -14,9 +14,9 @@ public class JWTProvider {
     @Value("${jwt.secret}")
     private String jwtSecret;
     @Value("${jwt.expire}")
-    private int jwtExpire;
+    private long jwtExpire;
     @Value("${jwt.refresh}")
-    private int jwtRefresh;
+    private long jwtRefresh;
 
     public String generateToken(String username, String role) {
         Date now = new Date();
@@ -44,6 +44,17 @@ public class JWTProvider {
         }
         return false;
     }
+
+    public String generateRefreshToken(String username) {
+        Date now = new Date();
+        return Jwts.builder()
+                .setSubject(username)
+                .setIssuedAt(now)
+                .setExpiration(new Date(now.getTime() + jwtRefresh))
+                .signWith(SignatureAlgorithm.HS512, jwtSecret)
+                .compact();
+    }
+
 
     public String getUsernameFromToken(String token){
         return Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(token).getBody().getSubject();

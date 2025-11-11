@@ -18,4 +18,17 @@ export type MediaItem = {
   uri: string;
 };
 
+export interface FollowItem {
+  followId: number;
+  userId: number;
+  username: string;
+  fullName: string;
+  avatarUrl: string | null;
+}
+
+export type FollowSection = {
+  title: string;
+  data: FollowItem[];
+  type: "pending" | "follower" | "following";
+};
 

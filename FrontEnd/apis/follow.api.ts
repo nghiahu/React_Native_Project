@@ -19,22 +19,29 @@ export const rejectFollow = async (followId: number) => {
 };
 
 // Lấy danh sách followers
-export const getFollowers = async () => {
-  const res = await axiosInstance.get(`/follow/followers`);
+export const getFollowers = async (followId: number) => {
+  const res = await axiosInstance.get(`/follow/followers`, {
+    params: { followId },
+  });
   return res.data;
 };
 
 // Lấy danh sách followings
-export const getFollowings = async () => {
-  const res = await axiosInstance.get(`/follow/followings`);
+export const getFollowings = async (followId: number) => {
+  const res = await axiosInstance.get(`/follow/followings`, {
+    params: { followId },
+  });
   return res.data;
 };
 
 // Lấy danh sách follow pending
-export const getPendingFollows = async () => {
-  const res = await axiosInstance.get(`/follow/pending`);
+export const getPendingFollows = async (followId: number) => {
+  const res = await axiosInstance.get(`/follow/pending`, {
+    params: { followId },
+  });
   return res.data;
 };
+
 
 // Check đã follow chưa
 export const checkFollow = async (followingId: number) => {

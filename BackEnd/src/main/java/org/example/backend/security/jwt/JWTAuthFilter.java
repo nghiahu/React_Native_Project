@@ -38,10 +38,10 @@ public class JWTAuthFilter extends OncePerRequestFilter {
             }
             String token = getTokenFromRequest(request);
             if (token != null && jwtProvider.validateToken(token)) {
-                Token savedToken = tokenRepository.findByToken(token).orElse(null);
-                if (savedToken == null || savedToken.isRevoked() || savedToken.isExpired()) {
-                    throw new RuntimeException("Token đã bị thu hồi hoặc hết hạn");
-                }
+//                Token savedToken = tokenRepository.findByToken(token).orElse(null);
+//                if (savedToken == null || savedToken.isRevoked() || savedToken.isExpired()) {
+//                    throw new RuntimeException("Token đã bị thu hồi hoặc hết hạn");
+//                }
                 String username = jwtProvider.getUsernameFromToken(token);
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                 Authentication auth = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());

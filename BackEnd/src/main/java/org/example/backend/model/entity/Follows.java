@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.example.backend.model.enums.StatusFollow;
 
 import java.time.LocalDateTime;
 
@@ -28,6 +29,8 @@ public class Follows {
     @ManyToOne
     @JoinColumn(name = "followingId")
     private User following;
+
+    private StatusFollow  status;
 
     private LocalDateTime createdAt;
 

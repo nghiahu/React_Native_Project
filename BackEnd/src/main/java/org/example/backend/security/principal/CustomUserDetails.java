@@ -21,7 +21,7 @@ public class CustomUserDetails implements UserDetails {
     }
 
     public String getRole() {
-        return account.getRole().getRoleName();
+        return account.getRole().getRoleName().toString()   ;
     }
 
     @Override

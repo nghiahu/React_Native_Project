@@ -14,10 +14,10 @@ public class PostMedia {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ManyToOne
-    @JoinColumn(name = "postId")
-    private Post post;
     private String mediaUrl;
+    @ManyToOne
+    @JoinColumn(name = "post_id")
+    private Post post;
     @Enumerated(EnumType.STRING)
     private MediaType  mediaType;
     private int position;
