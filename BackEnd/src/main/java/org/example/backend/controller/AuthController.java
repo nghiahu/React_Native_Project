@@ -11,10 +11,7 @@ import org.example.backend.service.impl.AuthServicerImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 
@@ -41,4 +38,36 @@ public class AuthController {
         return ResponseEntity.ok(authServicer.refreshToken(request.getRefreshToken()));
     }
 
+    @GetMapping("/check/email")
+    public ResponseEntity<ApiResponse<Boolean>> checkEmail(
+            @RequestParam Boolean isUpdate,
+            @RequestParam String email
+    ) {
+        Boolean available = authServicer.checkEmail(isUpdate, email);
+        return ResponseEntity.ok(
+                new ApiResponse<>(true, "check_email", available, null, LocalDateTime.now())
+        );
+    }
+
+    @GetMapping("/check/username")
+    public ResponseEntity<ApiResponse<Boolean>> checkUsername(
+            @RequestParam Boolean isUpdate,
+            @RequestParam String username
+    ) {
+        Boolean available = authServicer.checkUsername(isUpdate, username);
+        return ResponseEntity.ok(
+                new ApiResponse<>(true, "check_username", available, null, LocalDateTime.now())
+        );
+    }
+
+    @GetMapping("/check/phone")
+    public ResponseEntity<ApiResponse<Boolean>> checkPhone(
+            @RequestParam Boolean isUpdate,
+            @RequestParam String phone
+    ) {
+        Boolean available = authServicer.checkPhone(isUpdate, phone);
+        return ResponseEntity.ok(
+                new ApiResponse<>(true, "check_phone", available, null, LocalDateTime.now())
+        );
+    }
 }

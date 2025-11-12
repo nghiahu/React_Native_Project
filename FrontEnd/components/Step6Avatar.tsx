@@ -1,37 +1,43 @@
 import { uploadToCloudinary } from "@/utils/uploadToCloudinary";
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as ImagePicker from "expo-image-picker";
-import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-
-export default function Step6Avatar({ form, updateForm, nextStep }: any) {
+import React, { useState } from "react";
+import { Image, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+  interface Step6AvatarProps {
+    form: any;
+    updateForm: (key: string, value: any) => void;
+    nextStep: () => void;
+    prevStep: () => void;
+  }
+export default function Step6Avatar({ form, updateForm, nextStep, prevStep }: Step6AvatarProps) {
+  const [avatarUrl, setAvatarUrl] = useState("");
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       quality: 1,
     });
     if (!result.canceled) {
-      updateForm("avatar", result.assets[0].uri);
-    }
-  };
-
-    const handleFinish = async () => {
-    let avatarUrl = form.avatar;
-    if (avatarUrl) {
+      setAvatarUrl(result.assets[0].uri);
       try {
-        const uploadedUrl = await uploadToCloudinary(avatarUrl);
-        updateForm("avatar", uploadedUrl); 
+        updateForm("avatar", await uploadToCloudinary(avatarUrl)); 
       } catch (error) {
         console.log("Upload Cloudinary error:", error);
       }
     }
+  };
 
-    nextStep(); 
+    const handleFinish = async () => {
+      nextStep(); 
   };
 
   return (
-    <View style={styles.container}>
+    <>
+    <Pressable onPress={prevStep}>
+      <MaterialIcons name="keyboard-backspace" size={30} color="black" />
+    </Pressable>
+      <View style={styles.container}>
       <Text style={styles.title}>Chọn ảnh đại diện</Text>
-      {form.avatar && <Image source={{ uri: form.avatar }} style={styles.image} />}
+      <Image source={{ uri: form.avatar? form.avatar: "https://cellphones.com.vn/sforum/wp-content/uploads/2023/10/avatar-trang-4.jpg" }} style={styles.image} />
       <TouchableOpacity style={styles.button} onPress={pickImage}>
         <Text style={styles.buttonText}>Chọn ảnh</Text>
       </TouchableOpacity>
@@ -42,14 +48,16 @@ export default function Step6Avatar({ form, updateForm, nextStep }: any) {
         >
         <Text style={styles.buttonText}>Hoàn tất</Text>
         </TouchableOpacity>
-    </View>
+      </View>
+    </>
+
   );
 }
 
 const styles = StyleSheet.create({
   container: { alignItems: "center" },
   title: { fontSize: 20, fontWeight: "600", marginBottom: 20 },
-  image: { width: 100, height: 100, borderRadius: 50, marginBottom: 20 },
+  image: { width: 200, height: 200, borderRadius: 150, marginBottom: 20 },
   button: {
     backgroundColor: "#007bff",
     borderRadius: 8,

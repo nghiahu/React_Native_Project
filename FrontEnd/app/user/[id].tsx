@@ -1,23 +1,32 @@
-  import { useCheckFollow, useCountFollowerByUser, useCountFollowingByUser, useFollowUser, useUnfollowUser } from "@/hooks/useFollow";
+import { useCheckFollow, useCountFollowerByUser, useCountFollowingByUser, useFollowUser, useGetFollow, useUnfollowUser } from "@/hooks/useFollow";
+import { useCountPostByUser, usePostsByUser } from "@/hooks/usePost";
 import { useOtherProfile } from "@/hooks/useProfile";
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import Modal from "react-native-modal";
+import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
   export default function UserProfile() {
     const { id } = useLocalSearchParams();
     const userId = Array.isArray(id) ? id[0] : id;
-    const [isModalVisible, setModalVisible] = useState(false);
+    const [showActionsheet, setShowActionsheet] = useState(false);
     const { data: userInfo } = useOtherProfile(Number(userId));
     const { data: followStatus } = useCheckFollow(Number(userId));
+    const { data: follow } = useGetFollow(Number(userInfo?.data.id));
     const followMutation = useFollowUser();
     const unfollowMutation = useUnfollowUser();
     const { data: followerCount } = useCountFollowerByUser(Number(userId));
     const { data: followingCount } = useCountFollowingByUser(Number(userId));
+    const { data: postCount } = useCountPostByUser(Number(userId));
+    const { data: postsData, isLoading: isLoadingPosts } = usePostsByUser(Number(userId));
+    const posts = postsData?.data || postsData || [];
+    const openActionsheet = () => {
 
+      setShowActionsheet(true);
+    };
+    const closeActionsheet = () => setShowActionsheet(false);
     const buttonText =
       followStatus === "PENDING"
         ? "Đã gửi yêu cầu"
@@ -30,12 +39,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
         ? { backgroundColor: "#6c757d" }
         : followStatus === "ACCEPTED"
         ? { backgroundColor: "#bfbfbf" }
-        : { backgroundColor: "#007bff" };
-    const openModal = () => setModalVisible(true);
-    const closeModal = () => setModalVisible(false);
+        : { backgroundColor: "#007bff" };        
     return (
       <>
       <SafeAreaView style={styles.container}>
+        <ScrollView style={{ flex: 1 }}>
         <View style={styles.username}>
           <View style={styles.leftGroup}>
             <Ionicons onPress={() => router.back()} name="arrow-back-outline" size={24} color="black" />
@@ -55,7 +63,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
           <View style={styles.group3}>
             <Text style={styles.fullname}>{userInfo?.data?.fullName || "undefined"}</Text>
             <View style={styles.row}>
-              <View style={styles.stat}><Text style={styles.statNumber}>0</Text><Text style={styles.statLabel}>Post</Text></View>
+              <View style={styles.stat}><Text style={styles.statNumber}>{postCount || 0}</Text><Text style={styles.statLabel}>Post</Text></View>
               <View style={styles.stat}><Text style={styles.statNumber}>{followerCount || 0}</Text><Text style={styles.statLabel}>Follower</Text></View>
               <View style={styles.stat}><Text style={styles.statNumber}>{followingCount || 0}</Text><Text style={styles.statLabel}>Following</Text></View>
             </View>
@@ -73,21 +81,31 @@ import { SafeAreaView } from "react-native-safe-area-context";
           <Text style={styles.usernameTag}>@{userInfo?.data?.username || "undefined"}</Text>
         </View>
           
-        <TouchableOpacity
-          style={[styles.followBtn, buttonStyle]}
-          onPress={() => {
-            if (!followStatus) {
-              followMutation.mutate(Number(userId));
-            } else {
-              openModal();
-            }
-          }}
-        >
-          <Text style={{ color: "#fff", fontWeight: "600" }}>{buttonText}</Text>
-        </TouchableOpacity>
+        <View style={styles.buttonRow}>
+          <TouchableOpacity
+            style={[styles.followBtn, buttonStyle, { flex: 1 }]}
+            onPress={() => {
+              if (!followStatus) {
+                followMutation.mutate(Number(userId));
+              } else {
+                openActionsheet();
+              }
+            }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "600" }}>{buttonText}</Text>
+          </TouchableOpacity>
+          {followStatus === "ACCEPTED" && (
+            <TouchableOpacity
+              style={[styles.messageBtn]}
+              onPress={() => router.push({ pathname: "/chat/[userId]", params: { userId: String(userId) } })}
+            >
+              <Text style={{ fontWeight: "600", color: "#111" }}>Nhắn tin</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         
         {userInfo?.data?.typeUser === "PRIVATE" && 
-        (followStatus === null || followStatus === "PENDING") && (
+        (followStatus === null || followStatus !== "ACCEPTED") && (
           <View style={{ flexDirection: "row", marginTop: 20, alignItems: "center", paddingRight: 15}}>
               <View style={{backgroundColor: "#eee", padding: 15, borderRadius: 50, marginRight: 15}}>
                   <Ionicons name="lock-closed-outline" size={30} color="black" />
@@ -102,57 +120,98 @@ import { SafeAreaView } from "react-native-safe-area-context";
               </View>
           </View>
         )}
+
+        {userInfo?.data?.typeUser !== "PRIVATE" || followStatus === "ACCEPTED" ? (
+          <View style={styles.postsContainer}>
+            <View style={styles.tabsContainer}>
+              <View style={[styles.tab, styles.tabActive]}>
+                <Ionicons name="grid-outline" size={24} color="black" />
+              </View>
+              <View style={styles.tab}>
+                <Ionicons name="person-outline" size={24} color="black" />
+              </View>
+            </View>
+            {isLoadingPosts ? (
+              <ActivityIndicator style={{ marginVertical: 20 }} />
+            ) : posts.length === 0 ? (
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyText}>Chưa có bài viết nào</Text>
+              </View>
+            ) : (
+              <View style={styles.gridContainer}>
+                {posts.map((post: any) => (
+                  <TouchableOpacity
+                    key={post.id}
+                    style={styles.gridItem}
+                    onPress={() => router.push(`/post/${post.id}`)}
+                  >
+                    <Image
+                      source={{
+                        uri: post.media && post.media.length > 0 
+                          ? post.media[0].mediaUrl 
+                          : "https://via.placeholder.com/150"
+                      }}
+                      style={styles.gridImage}
+                      resizeMode="cover"
+                    />
+                    {post.media && post.media.length > 1 && (
+                      <View style={styles.multipleIndicator}>
+                        <Ionicons name="layers-outline" size={16} color="white" />
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+          </View>
+        ) : null}
+        </ScrollView>
       </SafeAreaView>
+        
+          <Modal visible={showActionsheet} transparent onRequestClose={closeActionsheet}>
+          <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end",}}>
+            <View style={{ backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingVertical: 15, paddingHorizontal: 20,}}>
+              <View style={{ width: 50, height: 5, backgroundColor: "#ccc", borderRadius: 3, alignSelf: "center", marginBottom: 10,}}
+              />
+              {followStatus === "PENDING" && (
+                <TouchableOpacity
+                  style={styles.modalBtn}
+                  onPress={() => {
+                    unfollowMutation.mutate(Number(follow?.followId));
+                    closeActionsheet();
+                  }}
+                >
+                  <Text style={styles.modalBtnText}>Hủy yêu cầu theo dõi</Text>
+                </TouchableOpacity>
+              )}
 
-        <Modal
-          isVisible={isModalVisible}
-          onBackdropPress={closeModal}
-          backdropOpacity={0.4}
-          animationIn="slideInUp"
-          animationOut="slideOutDown"
-          style={{ margin: 0, justifyContent: "flex-end" }}
-          hardwareAccelerated
-          useNativeDriver
-          useNativeDriverForBackdrop
-        >
-        <View style={{ backgroundColor: "#fff", padding: 20, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
+              {followStatus === "ACCEPTED" && (
+                <>
+                  <TouchableOpacity
+                    style={styles.modalBtn}
+                    onPress={() => {
+                      unfollowMutation.mutate(Number(follow?.followId));
+                      closeActionsheet();
+                    }}
+                  >
+                    <Text style={[styles.modalBtnText, { color: "red" }]}>Hủy theo dõi</Text>
+                  </TouchableOpacity>
 
-          {followStatus === "PENDING" && (
-            <TouchableOpacity
-              style={styles.modalBtn}
-              onPress={() => {
-                unfollowMutation.mutate(Number(userId));
-                closeModal();
-              }}
-            >
-              <Text style={styles.modalBtnText}>Hủy yêu cầu theo dõi</Text>
-            </TouchableOpacity>
-          )}
+                  {/* <TouchableOpacity
+                    style={styles.modalBtn}
+                    onPress={() => console.log("Chặn")}
+                  >
+                    <Text style={[styles.modalBtnText, { color: "red" }]}>Chặn</Text>
+                  </TouchableOpacity> */}
+                </>
+              )}
 
-          {followStatus === "ACCEPTED" && (
-            <>
-              <TouchableOpacity
-                style={styles.modalBtn}
-                onPress={() => {
-                  unfollowMutation.mutate(Number(userId));
-                  closeModal();
-                }}
-              >
-                <Text style={styles.modalBtnText}>Hủy theo dõi</Text>
+              <TouchableOpacity style={styles.modalBtn} onPress={closeActionsheet}>
+                <Text style={[styles.modalBtnText, { color: "#007bff" }]}>Đóng</Text>
               </TouchableOpacity>
-
-              <TouchableOpacity style={styles.modalBtn}>
-                <Text style={[styles.modalBtnText, { color: "red" }]}>Chặn</Text>
-              </TouchableOpacity>
-            </>
-          )}
-
-          <TouchableOpacity style={[styles.modalBtn, { marginTop: 6 }]} onPress={closeModal}>
-            <Text style={[styles.modalBtnText, { color: "#007bff" }]}>Đóng</Text>
-          </TouchableOpacity>
-
-        </View>
-      </Modal>
+            </View>
+          </View>
+        </Modal>
 
       </>
     );
@@ -264,5 +323,72 @@ import { SafeAreaView } from "react-native-safe-area-context";
     textAlign: "center",
     fontWeight: "500",
   },
-
+  buttonRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    
+    gap: 10
+  },
+  messageBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#ddd"
+  },
+  postsContainer: {
+    marginTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: "#eee",
+    paddingTop: 10,
+  },
+  tabsContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+    marginBottom: 10,
+  },
+  tab: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "transparent",
+  },
+  tabActive: {
+    borderBottomColor: "#000",
+  },
+  gridContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: 0,
+  },
+  gridItem: {
+    width: "33.33%",
+    aspectRatio: 1,
+    padding: 1,
+    position: "relative",
+  },
+  gridImage: {
+    width: "100%",
+    height: "100%",
+  },
+  multipleIndicator: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    borderRadius: 10,
+    padding: 2,
+  },
+  emptyContainer: {
+    paddingVertical: 40,
+    alignItems: "center",
+  },
+  emptyText: {
+    fontSize: 16,
+    color: "#666",
+  },
   });

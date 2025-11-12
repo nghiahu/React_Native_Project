@@ -1,6 +1,6 @@
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
-import { useSearchUserByName } from '@/hooks/useUser';
+import { useSearchUserByEmail, useSearchUserByName } from '@/hooks/useUser';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import React, { useState } from "react";
@@ -8,7 +8,12 @@ import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, Vi
 import { SafeAreaView } from "react-native-safe-area-context";
 export default function SearchPage() {
   const [search, setSearch] = useState("");
-  const { data: searchValue = [] } = useSearchUserByName(search);
+  const [searchType, setSearchType] = useState<'name' | 'email'>('name');
+  
+  const { data: searchByName = [] } = useSearchUserByName(searchType === 'name' ? search : '');
+  const { data: searchByEmail = [] } = useSearchUserByEmail(searchType === 'email' ? search : '');
+  
+  const searchValue = searchType === 'name' ? searchByName : searchByEmail;
   
   
   const images = [
@@ -28,35 +33,28 @@ export default function SearchPage() {
       <View style={styles.searchBar}>
         <Feather name="search" size={20} color="#666" style={styles.searchIcon} />
         <TextInput
-          placeholder="Search"
+          placeholder={searchType === 'name' ? "Tìm kiếm theo tên..." : "Tìm kiếm theo email..."}
           placeholderTextColor="#888"
           value={search}
           onChangeText={setSearch}
           style={styles.searchInput}
+          keyboardType={searchType === 'email' ? 'email-address' : 'default'}
         />
       </View>
 
       <View style={{paddingBottom:20}}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryContainer}>
         <HStack space="xs" reversed={false} className='h-9'>
-          <Box className="flex-row items-center justify-center rounded-md w-20 border border-gray-400">
-            <Text className="ml-1">For you</Text>
-          </Box>
-          <Box className="flex-row items-center justify-center rounded-md w-20 border border-gray-400">
-            <Text className="ml-1">Account</Text>
-          </Box>
-          <Box className={'justify-center items-center rounded-md w-20 border-gray-400 border'}>
-            <Text>Reels</Text>
-          </Box>
-          <Box className={'justify-center items-center rounded-md w-20 border-gray-400 border'}>
-            <Text>Audio</Text>
-          </Box>
-          <Box className={'justify-center items-center rounded-md w-20 border-gray-400 border'}>
-            <Text>Tags</Text>
-          </Box>
-          <Box className={'justify-center items-center rounded-md w-20 border-gray-400 border'}>
-            <Text>Places</Text>
-          </Box>
+          <Pressable onPress={() => setSearchType('name')}>
+            <Box className={`flex-row items-center justify-center rounded-md w-24 border ${searchType === 'name' ? 'bg-blue-500 border-blue-500' : 'border-gray-400'}`}>
+              <Text className={`ml-1 ${searchType === 'name' ? 'text-white' : 'text-black'}`}>Tên</Text>
+            </Box>
+          </Pressable>
+          <Pressable onPress={() => setSearchType('email')}>
+            <Box className={`flex-row items-center justify-center rounded-md w-24 border ${searchType === 'email' ? 'bg-blue-500 border-blue-500' : 'border-gray-400'}`}>
+              <Text className={`ml-1 ${searchType === 'email' ? 'text-white' : 'text-black'}`}>Post</Text>
+            </Box>
+          </Pressable>
         </HStack>
       </ScrollView>
       </View>

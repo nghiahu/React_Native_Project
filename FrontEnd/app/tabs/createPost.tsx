@@ -1,15 +1,17 @@
 import { useCreatePost } from "@/hooks/usePost";
+import { uploadToCloudinary } from "@/utils/uploadToCloudinary";
 import { Picker } from "@react-native-picker/picker";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, } from "react-native";
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, } from "react-native";
 
 export default function CreatePost() {
   const [media, setMedia] = useState<any[]>([]);
   const [caption, setCaption] = useState("");
   const [location, setLocation] = useState("");
   const [type, setType] = useState("PUBLIC");
+  const [errors, setErrors] = useState({ caption: "", media: "" });
 
   const createPostMutation = useCreatePost(); 
 
@@ -29,26 +31,71 @@ export default function CreatePost() {
       setMedia(selected);
     }
   };
-  const handleShare = () => {
-    const payload = {
-      caption,
-      location,
-      type,
-      media,
-    };
-    createPostMutation.mutate(payload, {
-      onSuccess: () => {
-        setMedia([]);
-        setCaption("");
-        setLocation("");
-        setType("PUBLIC");
-        router.push("/tabs");
-      },
-      onError: (error: any) => {
-      console.log("Create post failed:", error);
-      alert("Failed to create post. Please try again.");
-    },
-    });
+  const [uploading, setUploading] = useState(false);
+
+  const validatePost = () => {
+    const newErrors = { caption: "", media: "" };
+    let isValid = true;
+
+    if (media.length === 0) {
+      newErrors.media = "Vui lòng chọn ít nhất một ảnh hoặc video";
+      isValid = false;
+    }
+
+    if (caption.length > 2200) {
+      newErrors.caption = "Caption không được vượt quá 2200 ký tự";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+    return isValid;
+  };
+
+  const handleShare = async () => {
+    if (!validatePost()) {
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const uploadedMedia = await Promise.all(
+        media.map(async (m, index) => {
+          const uploadedUrl = await uploadToCloudinary(m.mediaUrl);
+          return {
+            mediaUrl: uploadedUrl,
+            mediaType: m.mediaType === "VIDEO" ? "VIDEO" : "IMAGE",
+            position: index,
+          };
+        })
+      );
+
+      const payload = {
+        caption,
+        location,
+        type,
+        media: uploadedMedia,
+      };
+
+      createPostMutation.mutate(payload, {
+        onSuccess: () => {
+          setMedia([]);
+          setCaption("");
+          setLocation("");
+          setType("PUBLIC");
+          setUploading(false);
+          router.push("/tabs");
+        },
+        onError: (error: any) => {
+          console.log("Create post failed:", error);
+          Alert.alert("Lỗi", "Không thể tạo bài viết. Vui lòng thử lại.");
+          setUploading(false);
+        },
+      });
+    } catch (error) {
+      console.log("Upload failed:", error);
+      Alert.alert("Lỗi", "Không thể upload media. Vui lòng thử lại.");
+      setUploading(false);
+    }
   };
 
   const handleCancel = () => {
@@ -66,8 +113,12 @@ export default function CreatePost() {
           <Text style={styles.cancel}>Cancel</Text>
         </TouchableOpacity>
         <Text style={styles.title}>New Post</Text>
-        <TouchableOpacity onPress={handleShare}>
-          <Text style={styles.share}>Share</Text>
+        <TouchableOpacity onPress={handleShare} disabled={uploading}>
+          {uploading ? (
+            <ActivityIndicator size="small" color="#0095f6" />
+          ) : (
+            <Text style={styles.share}>Share</Text>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -95,11 +146,20 @@ export default function CreatePost() {
 
       <TextInput
         placeholder="Write a caption..."
-        style={styles.input}
+        style={[styles.input, errors.caption && styles.inputError]}
         multiline
         value={caption}
-        onChangeText={setCaption}
+        onChangeText={(text) => {
+          setCaption(text);
+          if (errors.caption) setErrors({ ...errors, caption: "" });
+        }}
+        maxLength={2200}
       />
+      {errors.caption ? <Text style={styles.errorText}>{errors.caption}</Text> : null}
+      {caption.length > 0 && (
+        <Text style={styles.charCount}>{caption.length}/2200</Text>
+      )}
+      {errors.media ? <Text style={styles.errorText}>{errors.media}</Text> : null}
 
       <TextInput
         placeholder="Add location"
@@ -173,4 +233,24 @@ const styles = StyleSheet.create({
     backgroundColor: "#f7f7f7",
   },
   label: { fontSize: 14, marginBottom: 5 },
+  inputError: {
+    borderColor: "#ff3040",
+  },
+  errorText: {
+    color: "#ff3040",
+    fontSize: 12,
+    marginTop: -8,
+    marginBottom: 8,
+    marginLeft: 15,
+    alignSelf: "flex-start",
+  },
+  charCount: {
+    fontSize: 12,
+    color: "#666",
+    marginTop: -8,
+    marginBottom: 8,
+    marginLeft: 15,
+    alignSelf: "flex-end",
+    marginRight: 15,
+  },
 });

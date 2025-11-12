@@ -32,3 +32,10 @@ export type FollowSection = {
   type: "pending" | "follower" | "following";
 };
 
+export type Conversation = {
+  user?: { id?: number; avatarUrl?: string; username?: string };
+  lastMessage?: { id: number; content: string };
+  lastMessageTime?: string;
+  unreadCount: number;
+};
+

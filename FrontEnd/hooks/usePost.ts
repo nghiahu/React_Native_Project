@@ -1,4 +1,4 @@
-import { countPostByUser, createPost, deletePost, getAllPosts, getPostById, updatePost } from "@/apis/post.api";
+import { countPostByUser, createPost, deletePost, getAllPosts, getPostById, getPostsByUser, getPostsFromFriends, updatePost, updatePostType } from "@/apis/post.api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const useCreatePost = () => {
@@ -51,3 +51,28 @@ export const useAllPosts = () =>
     queryFn: () => countPostByUser(userId),
     enabled: !!userId,
   });
+
+  export const usePostsByUser = (userId: number) =>
+  useQuery({
+    queryKey: ["posts", "user", userId],
+    queryFn: () => getPostsByUser(userId),
+    enabled: !!userId,
+  });
+
+export const usePostsFromFriends = () =>
+  useQuery({
+    queryKey: ["posts", "friends"],
+    queryFn: () => getPostsFromFriends(),
+  });
+
+export const useUpdatePostType = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ postId, type }: { postId: number; type: string }) =>
+      updatePostType(postId, type),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      queryClient.invalidateQueries({ queryKey: ["post", variables.postId] });
+    },
+  });
+};

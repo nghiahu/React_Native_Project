@@ -12,7 +12,6 @@ import org.example.backend.model.enums.TypeUser;
 import org.example.backend.repository.AccountRepository;
 import org.example.backend.repository.RoleRepository;
 import org.example.backend.repository.UserRepository;
-import org.example.backend.security.jwt.JWTAuthFilter;
 import org.example.backend.security.jwt.JWTProvider;
 import org.example.backend.security.principal.CustomUserDetails;
 import org.example.backend.service.AuthService;
@@ -20,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -140,5 +140,41 @@ public class AuthServicerImpl implements AuthService {
         );
         String newRefreshToken = jwtProvider.generateRefreshToken(username);
         return new RefreshTokenResponse(newAccessToken, newRefreshToken);
+    }
+
+    @Override
+    public Boolean checkEmail(Boolean isUpdate, String email) {
+        if (isUpdate) {
+            String username = SecurityContextHolder.getContext().getAuthentication().getName();
+            User user = userRepository.findByAccount_Username(username)
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+            return !accountRepository.existsByEmailAndIdNot(email, user.getId());
+        } else {
+            return !accountRepository.existsByEmail(email);
+        }
+    }
+
+    @Override
+    public Boolean checkUsername(Boolean isUpdate, String username) {
+        if (isUpdate) {
+            String usernameLogin = SecurityContextHolder.getContext().getAuthentication().getName();
+            User user = userRepository.findByAccount_Username(usernameLogin)
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+            return !accountRepository.existsByUsernameAndIdNot(username, user.getId());
+        } else {
+            return !accountRepository.existsByUsername(username);
+        }
+    }
+
+    @Override
+    public Boolean checkPhone(Boolean isUpdate, String phone) {
+        if (isUpdate) {
+            String username = SecurityContextHolder.getContext().getAuthentication().getName();
+            User user = userRepository.findByAccount_Username(username)
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+            return !accountRepository.existsByPhoneAndIdNot(phone, user.getId());
+        } else {
+            return !accountRepository.existsByPhone(phone);
+        }
     }
 }

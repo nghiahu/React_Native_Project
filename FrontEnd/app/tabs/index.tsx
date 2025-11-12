@@ -1,20 +1,29 @@
-import { useAllPosts } from "@/hooks/usePost";
+import { useCommentsByPost } from "@/hooks/useComment";
+import { useCheckLiked, useLikeCount, useToggleLike } from "@/hooks/useLike";
+import { useUnreadMessageCount } from "@/hooks/useMessage";
+import { useUnreadNotificationCount } from "@/hooks/useNotification";
+import { usePostsFromFriends } from "@/hooks/usePost";
 import Feather from "@expo/vector-icons/Feather";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { router } from "expo-router";
 import React from "react";
-import { ActivityIndicator, FlatList, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+
 
 export default function HomeScreen() {
-  const { data: posts, isLoading } = useAllPosts();
-
+  const { data: postsData, isLoading } = usePostsFromFriends();
+  const posts = Array.isArray(postsData) ? postsData : postsData?.data || [];
+  const { data: unreadMessages } = useUnreadMessageCount();
+  const { data: unreadNotifications } = useUnreadNotificationCount();
+  console.log(postsData);
+  
   const stories = [
     { id: 1, name: "Your Story", avatar: "https://avatar.iran.liara.run/public/1" },
     { id: 2, name: "karenne", avatar: "https://avatar.iran.liara.run/public/2" },
     { id: 3, name: "zackjohn", avatar: "https://avatar.iran.liara.run/public/3" },
     { id: 4, name: "kieron_d", avatar: "https://avatar.iran.liara.run/public/4" },
-  ];
-  console.log(posts);
-  
+  ];  
   if (isLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -33,10 +42,24 @@ export default function HomeScreen() {
         />
         <View style={styles.headerRight}>
           <MaterialIcons name="live-tv" size={24} color="black" />
-          <Feather name="send" size={24} color="black" />
+          <TouchableOpacity onPress={() => router.push("/notifications")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Feather name="bell" size={24} color="black" />
+            {unreadNotifications?.data > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unreadNotifications.data > 9 ? '9+' : unreadNotifications.data}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push("/messages")}  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Feather name="send" size={24} color="black" />
+            {unreadMessages?.data > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unreadMessages.data > 9 ? '9+' : unreadMessages.data}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
         </View>
       </View>
-
       <FlatList
         data={posts}
         keyExtractor={(item) => item.id.toString()}
@@ -69,17 +92,34 @@ const Stories = ({ data }: any) => {
   );
 };
 const PostItem = ({ post }: any) => {
+  const toggleLikeMutation = useToggleLike();
+  const { data: isLikedData } = useCheckLiked(post.id);
+  const { data: likeCountData } = useLikeCount(post.id);
+  const { data: commentsData } = useCommentsByPost(post.id);
+  
+  const isLiked = isLikedData?.data || false;
+  const likeCount = likeCountData?.data || 0;
+  const commentCount = commentsData?.data?.length || 0;
+
+  const handleLike = () => {
+    toggleLikeMutation.mutate(post.id);
+  };
+
+  const handleComment = () => {
+    router.push({ pathname: "/post/[id]", params: { id: post.id.toString() } });
+  };
+
   return (
     <View style={styles.postContainer}>
       <View style={styles.postHeader}>
         <Image
-          source={{ uri: post.user.avatarUrl }}
+          source={{ uri: post.user?.avatarUrl || "https://cellphones.com.vn/sforum/wp-content/uploads/2023/10/avatar-trang-4.jpg" }}
           style={styles.postAvatar}
         />
 
         <View style={{ marginLeft: 10 }}>
-          <Text style={styles.postUsername}>{post.user.username}</Text>
-          <Text style={styles.postLocation}>{post.location}</Text>
+          <Text style={styles.postUsername}>{post.user?.username}</Text>
+          {post.location && <Text style={styles.postLocation}>{post.location}</Text>}
         </View>
 
         <Feather
@@ -90,10 +130,10 @@ const PostItem = ({ post }: any) => {
         />
       </View>
       <FlatList
-        data={post.media}
+        data={post.media || []}
         horizontal
         pagingEnabled
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={(item, index) => item.id?.toString() || index.toString()}
         showsHorizontalScrollIndicator={false}
         style={styles.postMediaWrapper}
         renderItem={({ item }) => (
@@ -105,8 +145,16 @@ const PostItem = ({ post }: any) => {
       />
 
       <View style={styles.actionRow}>
-        <Feather name="heart" size={26} color="black" />
-        <Feather name="message-circle" size={26} color="black" />
+        <TouchableOpacity onPress={handleLike}>
+          <FontAwesome 
+            name={isLiked ? "heart" : "heart-o"} 
+            size={26} 
+            color={isLiked ? "#ff3040" : "black"} 
+          />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={handleComment}>
+          <Feather name="message-circle" size={26} color="black" />
+        </TouchableOpacity>
         <Feather name="send" size={26} color="black" />
         <Feather
           name="bookmark"
@@ -116,10 +164,20 @@ const PostItem = ({ post }: any) => {
         />
       </View>
 
+      {likeCount > 0 && (
+        <Text style={styles.likes}>{likeCount} likes</Text>
+      )}
+
       <Text style={styles.caption}>
-        <Text style={{ fontWeight: "bold" }}>{post.user.username} </Text>
+        <Text style={{ fontWeight: "bold" }}>{post.user?.username || "Unknown"} </Text>
         {post.caption}
       </Text>
+
+      {commentCount > 0 && (
+        <TouchableOpacity onPress={handleComment}>
+          <Text style={styles.viewComments}>View all {commentCount} comments</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -231,10 +289,58 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingTop: 5,
     fontSize: 14,
+    fontWeight: "600",
   },
   caption: {
     paddingHorizontal: 10,
     paddingTop: 4,
     fontSize: 14,
+  },
+  commentInputContainer: {
+    flexDirection: "row",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    alignItems: "center",
+  },
+  commentInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 20,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    marginRight: 10,
+    fontSize: 14,
+  },
+  postButton: {
+    color: "#0095f6",
+    fontWeight: "600",
+    fontSize: 14,
+  },
+  postButtonDisabled: {
+    color: "#ccc",
+  },
+  viewComments: {
+    paddingHorizontal: 10,
+    paddingTop: 4,
+    fontSize: 14,
+    color: "#666",
+  },
+  badge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    backgroundColor: '#ff3040',
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '600',
   },
 });

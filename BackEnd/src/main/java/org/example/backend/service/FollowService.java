@@ -18,7 +18,10 @@ public interface FollowService {
     int countFollowers();
     int countFollowings();
     int countFollowersByUserId(Long userId);
-
     int countFollowingsByUserId(Long userId);
-
+    List<org.example.backend.model.dto.response.SearchUserResponse> searchUserByEmail(String email, org.springframework.security.core.Authentication authentication);
+    void blockUser(Long userId, org.springframework.security.core.Authentication authentication);
+    void unblockUser(Long userId, org.springframework.security.core.Authentication authentication);
+    boolean isBlocked(Long userId, org.springframework.security.core.Authentication authentication);
+    FollowResponse getFollow(Long userId);
 }

@@ -1,5 +1,5 @@
 import {
-  acceptFollow, checkFollow, countFollower, countFollowerByUser, countFollowing, countFollowingByUser, deleteFollow, followUser, getFollowers, getFollowings, getPendingFollows, rejectFollow
+  acceptFollow, checkFollow, countFollower, countFollowerByUser, countFollowing, countFollowingByUser, deleteFollow, followUser, getFollow, getFollowers, getFollowings, getPendingFollows, rejectFollow
 } from "@/apis/follow.api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -114,3 +114,11 @@ export const useCountFollowingByUser = (userId: number) => {
     enabled: !!userId,
   });
 };
+
+export const useGetFollow = (userId: number) => {
+  return useQuery({
+    queryKey: ["follow/findFollow", userId],
+    queryFn: () => getFollow(userId),
+    enabled: !!userId,
+  })
+}

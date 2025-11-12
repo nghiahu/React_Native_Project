@@ -10,4 +10,8 @@ public interface AuthService {
     ApiResponse register(RegisterRequest registerRequest);
     LoginResponse login(LoginRequest loginRequest);
     RefreshTokenResponse refreshToken(String refreshToken);
+
+    Boolean checkEmail(Boolean isUpdate,String email);
+    Boolean checkUsername(Boolean isUpdate,String username);
+    Boolean checkPhone(Boolean isUpdate,String phone);
 }

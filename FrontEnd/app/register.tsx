@@ -20,7 +20,7 @@ export default function RegisterScreen() {
     fullName: "",
     birthday: "",
     username: "",
-    avatar: null,
+    avatar: "",
   });
 
   const { registerMutation } = useAuth();
@@ -42,7 +42,8 @@ export default function RegisterScreen() {
       userName: form.username,
       avatar: form.avatar,
     };
-
+    console.log(payload);
+    
     registerMutation.mutate(payload, {
       onSuccess: () => {
         Alert.alert("Thành công", "Đăng ký tài khoản thành công!");
@@ -63,13 +64,13 @@ export default function RegisterScreen() {
       {step === 4 && <Step4Birthday form={form} updateForm={updateForm} nextStep={nextStep} prevStep={prevStep} />}
       {step === 5 && <Step5Username form={form} updateForm={updateForm} nextStep={nextStep} prevStep={prevStep} />}
       {step === 6 && (
-        <Step6Avatar
-          form={form}
-          updateForm={updateForm}
-          nextStep={handleRegister} 
-          prevStep={prevStep}
-        />
-      )}
+          <Step6Avatar
+            form={form}
+            updateForm={updateForm}
+            nextStep={handleRegister} 
+            prevStep={prevStep}
+          />
+        )}
     </View>
   );
 }
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fff",
-    justifyContent: "center",
     padding: 20,
+    marginTop: 30
   },
 });

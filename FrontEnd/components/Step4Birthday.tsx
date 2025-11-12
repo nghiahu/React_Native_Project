@@ -1,7 +1,7 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import DateTimePicker from "@react-native-community/datetimepicker";
 import React, { useState } from "react";
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-
+import { Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 interface Step3BirthdayProps {
   form: any;
   updateForm: (key: string, value: any) => void;
@@ -30,6 +30,10 @@ export default function Step4Birthday({ form, updateForm, nextStep, prevStep }: 
   const age = calculateAge(date);
 
   return (
+    <>
+    <Pressable onPress={prevStep}>
+      <MaterialIcons name="keyboard-backspace" size={30} color="black" />
+    </Pressable>
     <View style={styles.container}>
       <Text style={styles.title}>Ngày sinh của bạn là khi nào?</Text>
       <Text style={styles.subtitle}>
@@ -55,24 +59,26 @@ export default function Step4Birthday({ form, updateForm, nextStep, prevStep }: 
       )}
 
       <View style={styles.buttonContainer}>
-        <TouchableOpacity style={styles.backButton} onPress={prevStep}>
-          <Text style={styles.backText}>Quay lại</Text>
-        </TouchableOpacity>
-
         <TouchableOpacity
           style={[styles.nextButton, { opacity: age < 13 ? 0.5 : 1 }]}
           onPress={nextStep}
           disabled={age < 13}
         >
-          <Text style={styles.nextText}>Tiếp</Text>
+          <Text style={styles.nextText}>Tiếp tục</Text>
         </TouchableOpacity>
       </View>
     </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff", padding: 20, justifyContent: "center" },
+  container: { 
+    flex: 1, 
+    backgroundColor: "#fff",
+     padding: 20,
+     marginTop: 30
+    },
   title: { fontSize: 22, fontWeight: "bold", marginBottom: 10 },
   subtitle: { fontSize: 14, color: "#555", marginBottom: 30 },
   dateBox: {
@@ -91,7 +97,7 @@ const styles = StyleSheet.create({
   nextButton: {
     backgroundColor: "#1a73e8",
     paddingVertical: 15,
-    paddingHorizontal: 40,
+    paddingHorizontal: 110,
     borderRadius: 10,
   },
   nextText: { color: "#fff", fontSize: 16, fontWeight: "600" },

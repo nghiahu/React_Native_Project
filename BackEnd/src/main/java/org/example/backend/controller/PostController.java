@@ -11,7 +11,8 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/posts")
-public class PostController {
+public class
+PostController {
     @Autowired
     private PostService postService;
 
@@ -44,5 +45,18 @@ public class PostController {
     @GetMapping("/count/{userId}")
     public ResponseEntity<Long> countPostByUser(@PathVariable Long userId) {
         return ResponseEntity.ok(postService.countPostByUser(userId));
+    }
+
+    @GetMapping("/friends")
+    public ResponseEntity<List<PostResponse>> getPostsFromFriends(org.springframework.security.core.Authentication authentication) {
+        return ResponseEntity.ok(postService.getPostsFromFriends(authentication));
+    }
+
+    @PutMapping("/{postId}/type")
+    public ResponseEntity<PostResponse> updatePostType(
+            @PathVariable Long postId,
+            @RequestParam org.example.backend.model.enums.PostType type,
+            org.springframework.security.core.Authentication authentication) {
+        return ResponseEntity.ok(postService.updatePostType(postId, type, authentication));
     }
 }

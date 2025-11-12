@@ -79,4 +79,40 @@ public class FollowController {
     public ResponseEntity<Integer> getCountFollowingByUserId(@PathVariable Long userId) {
         return new ResponseEntity<>(followService.countFollowingsByUserId(userId), HttpStatus.OK);
     }
+
+    @GetMapping("/searchByEmail")
+    public ResponseEntity<List<org.example.backend.model.dto.response.SearchUserResponse>> searchUserByEmail(
+            @RequestParam String email,
+            org.springframework.security.core.Authentication authentication) {
+        return new ResponseEntity<>(followService.searchUserByEmail(email, authentication), HttpStatus.OK);
+    }
+
+    @PostMapping("/block/{userId}")
+    public ResponseEntity<String> blockUser(
+            @PathVariable Long userId,
+            org.springframework.security.core.Authentication authentication) {
+        followService.blockUser(userId, authentication);
+        return new ResponseEntity<>("User blocked successfully", HttpStatus.OK);
+    }
+
+    @DeleteMapping("/block/{userId}")
+    public ResponseEntity<String> unblockUser(
+            @PathVariable Long userId,
+            org.springframework.security.core.Authentication authentication) {
+        followService.unblockUser(userId, authentication);
+        return new ResponseEntity<>("User unblocked successfully", HttpStatus.OK);
+    }
+
+    @GetMapping("/block/{userId}/check")
+    public ResponseEntity<Boolean> isBlocked(
+            @PathVariable Long userId,
+            org.springframework.security.core.Authentication authentication) {
+        return new ResponseEntity<>(followService.isBlocked(userId, authentication), HttpStatus.OK);
+    }
+
+    @GetMapping("findFollow/{followingId}")
+    public ResponseEntity<FollowResponse> getFollowing(@PathVariable Long followingId) {
+        return new ResponseEntity<>(followService.getFollow(followingId), HttpStatus.OK);
+    }
+
 }

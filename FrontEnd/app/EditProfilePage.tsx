@@ -1,5 +1,6 @@
 import { Picker } from "@react-native-picker/picker";
 
+import { checkEmail, checkPhone, checkUsername } from "@/apis/auth.api";
 import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
 import { uploadToCloudinary } from "@/utils/uploadToCloudinary";
 import * as ImagePicker from "expo-image-picker";
@@ -11,28 +12,136 @@ export default function EditProfilePage() {
   const { profileQuery } = useProfile();
   const updateMutation = useUpdateProfile();
 
-  const user = profileQuery.data.data;
+  const user = profileQuery.data?.data || {};
   const defaultAvatar = "https://cellphones.com.vn/sforum/wp-content/uploads/2023/10/avatar-trang-4.jpg";
 
-  const [fullName, setFullName] = useState(user.fullName || "");
-  const [bio, setBio] = useState(user.bio || "");
-  const [website, setWebsite] = useState(user.website || "");
-  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || "");
-  const [username, setUserName] = useState(user.username || "");
-  const [email, setEmail] = useState(user.email || "");
-  const [phone, setPhone] = useState(user.phone || "");
+  const [fullName, setFullName] = useState(user?.fullName || "");
+  const [bio, setBio] = useState(user?.bio || "");
+  const [website, setWebsite] = useState(user?.website || "");
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
+  const [username, setUserName] = useState(user?.username || "");
+  const [email, setEmail] = useState(user?.email || "");
+  const [phone, setPhone] = useState(user?.phone || "");
   const [gender, setGender] = useState(
-  user.gender === true ? "male" :
-  user.gender === false ? "female" :
+  user?.gender === true ? "male" :
+  user?.gender === false ? "female" :
   "other"
 );
+  const [errors, setErrors] = useState({
+    fullName: "",
+    username: "",
+    email: "",
+    phone: "",
+    website: "",
+    bio: "",
+  });
+
+  React.useEffect(() => {
+    if (profileQuery.data?.data) {
+      const userData = profileQuery.data.data;
+      setFullName(userData.fullName || "");
+      setBio(userData.bio || "");
+      setWebsite(userData.website || "");
+      setAvatarUrl(userData.avatarUrl || "");
+      setUserName(userData.username || "");
+      setEmail(userData.email || "");
+      setPhone(userData.phone || "");
+      setGender(
+        userData.gender === true ? "male" :
+        userData.gender === false ? "female" :
+        "other"
+      );
+    }
+  }, [profileQuery.data]);
+
   if (profileQuery.isLoading) return <Text style={{ marginTop: 40 }}>Loading...</Text>;
   
-      const onSave = () => {
-      const genderValue =
-        gender === "male" ? true :
-        gender === "female" ? false :
-        null;
+  const validateForm = () => {
+    const newErrors = {
+      fullName: "",
+      username: "",
+      email: "",
+      phone: "",
+      website: "",
+      bio: "",
+    };
+    let isValid = true;
+
+    if (!fullName.trim()) {
+      newErrors.fullName = "Vui lòng nhập họ và tên";
+      isValid = false;
+    } else if (fullName.trim().length < 2) {
+      newErrors.fullName = "Họ và tên phải có ít nhất 2 ký tự";
+      isValid = false;
+    }
+
+    if (!username.trim()) {
+      newErrors.username = "Vui lòng nhập tên người dùng";
+      isValid = false;
+    } else if (username.trim().length < 3) {
+      newErrors.username = "Tên người dùng phải có ít nhất 3 ký tự";
+      isValid = false;
+    } else if (!/^[a-zA-Z0-9._]+$/.test(username.trim())) {
+      newErrors.username = "Tên người dùng chỉ được chứa chữ cái, số, dấu chấm và dấu gạch dưới";
+      isValid = false;
+    }
+
+    if (email && !/^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$/.test(email)) {
+      newErrors.email = "Email không hợp lệ";
+      isValid = false;
+    }
+
+    if (phone && !/^(0|\+84)[0-9]{9}$/.test(phone)) {
+      newErrors.phone = "Số điện thoại không hợp lệ (VD: 0123456789 hoặc +84123456789)";
+      isValid = false;
+    }
+
+    if (website && !/^https?:\/\/.+/.test(website)) {
+      newErrors.website = "Website phải bắt đầu bằng http:// hoặc https://";
+      isValid = false;
+    }
+
+    if (bio && bio.length > 150) {
+      newErrors.bio = "Bio không được quá 150 ký tự";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+    return isValid;
+  };
+
+  const onSave = async () => {
+    if (!validateForm()) return;
+
+    try {
+      
+      const [emailRes, usernameRes, phoneRes] = await Promise.all([
+        checkEmail(true, email),
+        checkUsername(true, username),
+        checkPhone(true, phone),
+      ]);
+
+      const newErrors = { ...errors };
+      let hasError = false;
+
+      if (!emailRes.data) {
+        newErrors.email = "Email đã được sử dụng";
+        hasError = true;
+      }
+      if (!usernameRes.data) {
+        newErrors.username = "Username đã được sử dụng";
+        hasError = true;
+      }
+      if (!phoneRes.data) {
+        newErrors.phone = "Số điện thoại đã được sử dụng";
+        hasError = true;
+      }
+
+      setErrors(newErrors);
+
+      if (hasError) return;
+
+      const genderValue = gender === "male" ? true : gender === "female" ? false : null;
 
       updateMutation.mutate(
         {
@@ -47,7 +156,10 @@ export default function EditProfilePage() {
         },
         { onSuccess: () => router.back() }
       );
-    };
+    } catch (err) {
+      console.log("Error checking fields:", err);
+    }
+  };
 
 
   return (
@@ -89,32 +201,103 @@ export default function EditProfilePage() {
       <View style={styles.form}>
         <View style={styles.fromInfo}>
           <Text style={styles.label}>Name</Text>
-          <TextInput style={styles.input} value={fullName} onChangeText={setFullName} />
+          <View style={{ width: "80%" }}>
+            <TextInput 
+              style={[styles.input, errors.fullName && styles.inputError]} 
+              value={fullName} 
+              onChangeText={(text) => {
+                setFullName(text);
+                if (errors.fullName) setErrors({ ...errors, fullName: "" });
+              }} 
+            />
+            {errors.fullName ? <Text style={styles.errorText}>{errors.fullName}</Text> : null}
+          </View>
         </View>
 
         <View style={styles.fromInfo}>
           <Text style={styles.label}>Usename</Text>
-          <TextInput style={styles.input} value={username} onChangeText={setUserName} />
+          <View style={{ width: "80%" }}>
+            <TextInput 
+              style={[styles.input, errors.username && styles.inputError]} 
+              value={username} 
+              onChangeText={(text) => {
+                setUserName(text);
+                if (errors.username) setErrors({ ...errors, username: "" });
+              }}
+              autoCapitalize="none"
+            />
+            {errors.username ? <Text style={styles.errorText}>{errors.username}</Text> : null}
+          </View>
         </View>
 
         <View style={styles.fromInfo}>
           <Text style={styles.label}>Website</Text>
-          <TextInput style={styles.input} value={website} onChangeText={setWebsite} />
+          <View style={{ width: "80%" }}>
+            <TextInput 
+              style={[styles.input, errors.website && styles.inputError]} 
+              value={website} 
+              onChangeText={(text) => {
+                setWebsite(text);
+                if (errors.website) setErrors({ ...errors, website: "" });
+              }}
+              keyboardType="url"
+              autoCapitalize="none"
+            />
+            {errors.website ? <Text style={styles.errorText}>{errors.website}</Text> : null}
+          </View>
         </View>
 
         <View style={styles.fromInfo}>
           <Text style={styles.label}>Bio</Text>
-          <TextInput style={[styles.input, { height: 80 }]} value={bio} onChangeText={setBio} multiline />          
+          <View style={{ width: "80%" }}>
+            <TextInput 
+              style={[styles.input, { height: 80 }, errors.bio && styles.inputError]} 
+              value={bio} 
+              onChangeText={(text) => {
+                setBio(text);
+                if (errors.bio) setErrors({ ...errors, bio: "" });
+              }} 
+              multiline
+              maxLength={150}
+            />
+            {errors.bio ? <Text style={styles.errorText}>{errors.bio}</Text> : null}
+            {bio.length > 0 && (
+              <Text style={styles.charCount}>{bio.length}/150</Text>
+            )}
+          </View>
         </View>
 
         <Text style={{fontSize: 16, fontWeight: "bold", margin: 10}}>Private Infomation</Text>
         <View style={styles.fromInfo}>
           <Text style={styles.label}>Email</Text>
-          <TextInput style={styles.input} value={email} onChangeText={setEmail}/>
+          <View style={{ width: "80%" }}>
+            <TextInput 
+              style={[styles.input, errors.email && styles.inputError]} 
+              value={email} 
+              onChangeText={(text) => {
+                setEmail(text);
+                if (errors.email) setErrors({ ...errors, email: "" });
+              }}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+            {errors.email ? <Text style={styles.errorText}>{errors.email}</Text> : null}
+          </View>
         </View>
         <View style={styles.fromInfo}>
           <Text style={styles.label}>Phone</Text>
-          <TextInput style={styles.input} value={phone} onChangeText={setPhone}/>
+          <View style={{ width: "80%" }}>
+            <TextInput 
+              style={[styles.input, errors.phone && styles.inputError]} 
+              value={phone} 
+              onChangeText={(text) => {
+                setPhone(text);
+                if (errors.phone) setErrors({ ...errors, phone: "" });
+              }}
+              keyboardType="phone-pad"
+            />
+            {errors.phone ? <Text style={styles.errorText}>{errors.phone}</Text> : null}
+          </View>
         </View>
       <View style={styles.fromInfogrender}>
         <Text style={styles.label}>Gender</Text>
@@ -188,5 +371,19 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 50,
     color: "#000",
+  },
+  inputError: {
+    borderColor: "#ff3040",
+  },
+  errorText: {
+    color: "#ff3040",
+    fontSize: 11,
+    marginTop: 4,
+  },
+  charCount: {
+    fontSize: 11,
+    color: "#666",
+    marginTop: 4,
+    alignSelf: "flex-end",
   },
 });
